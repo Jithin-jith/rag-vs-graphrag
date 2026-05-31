@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG vs GraphRAG Comparison</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-title">
+        <span class="logo">⬡</span>
+        <h1>RAG <span class="vs">vs</span> GraphRAG</h1>
+      </div>
+      <p class="header-sub">Compare standard vector retrieval (ChromaDB) against knowledge-graph-augmented retrieval (Neo4j) side by side</p>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ── Ingest Panel ── -->
+    <section class="card ingest-card">
+      <div class="card-header">
+        <h2>
+          <span class="icon">⬆</span>
+          Ingest Documents
+        </h2>
+        <p>Text is ingested into <strong>both</strong> systems simultaneously. Try the sample or paste your own.</p>
+      </div>
+
+      <div class="ingest-body">
+        <textarea id="ingest-text" placeholder="Paste your text here…&#10;&#10;Example: Julius Caesar was a Roman general. He was born in Rome in 100 BC. Caesar was assassinated by Brutus in 44 BC."></textarea>
+        <div class="ingest-actions">
+          <button class="btn btn-ghost" id="load-sample-btn">Load Sample (Roman Empire)</button>
+          <div class="ingest-right">
+            <input id="ingest-source" type="text" placeholder="Source label (optional)" value="user_input" />
+            <button class="btn btn-primary" id="ingest-btn">
+              <span class="btn-icon">⬆</span> Ingest
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ingest-status" class="ingest-status hidden"></div>
+    </section>
+
+    <!-- ── Query Panel ── -->
+    <section class="card query-card">
+      <div class="card-header">
+        <h2><span class="icon">◎</span> Ask a Question</h2>
+        <p>Both systems answer in parallel. Compare the answers, context, and speed.</p>
+      </div>
+      <div class="query-bar">
+        <input id="question-input" type="text" placeholder="e.g. Who assassinated Julius Caesar? Who was the first Roman Emperor?" />
+        <button class="btn btn-primary" id="ask-btn">
+          <span class="btn-icon">→</span> Ask
+        </button>
+      </div>
+
+      <!-- Suggestions -->
+      <div class="suggestions">
+        <span class="suggestions-label">Try:</span>
+        <button class="chip" data-q="Who was the first Roman Emperor?">Who was the first Roman Emperor?</button>
+        <button class="chip" data-q="What happened to Julius Caesar?">What happened to Julius Caesar?</button>
+        <button class="chip" data-q="When did the Roman Empire fall?">When did the Roman Empire fall?</button>
+        <button class="chip" data-q="Who founded Constantinople?">Who founded Constantinople?</button>
+      </div>
+    </section>
+
+    <!-- ── Comparison Grid ── -->
+    <div class="comparison-grid">
+
+      <!-- Standard RAG -->
+      <div class="result-card rag-card" id="rag-panel">
+        <div class="result-header rag-header">
+          <div class="result-title">
+            <span class="result-badge rag-badge">RAG</span>
+            <div>
+              <h3>Standard RAG</h3>
+              <span class="result-subtitle">ChromaDB · Vector Similarity Search</span>
+            </div>
+          </div>
+          <div id="rag-timer" class="timer hidden"></div>
+        </div>
+
+        <div class="result-body">
+          <div id="rag-placeholder" class="placeholder">
+            <div class="placeholder-icon">◈</div>
+            <p>Retrieves the most semantically similar chunks to your question and feeds them to an LLM.</p>
+            <ul class="feature-list">
+              <li>✓ Fast and simple</li>
+              <li>✓ Good for direct fact lookup</li>
+              <li>✗ Misses cross-document relationships</li>
+              <li>✗ Struggles with multi-hop questions</li>
+            </ul>
+          </div>
+
+          <div id="rag-loading" class="loading hidden">
+            <div class="spinner rag-spinner"></div>
+            <span>Retrieving from ChromaDB…</span>
+          </div>
+
+          <div id="rag-result" class="hidden">
+            <div class="answer-box">
+              <div class="answer-label">Answer</div>
+              <div id="rag-answer" class="answer-text"></div>
+            </div>
+            <details class="context-details">
+              <summary>Retrieved Chunks <span id="rag-chunk-count" class="count-badge"></span></summary>
+              <div id="rag-chunks" class="chunks-list"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <!-- GraphRAG -->
+      <div class="result-card graphrag-card" id="graphrag-panel">
+        <div class="result-header graphrag-header">
+          <div class="result-title">
+            <span class="result-badge graphrag-badge">GraphRAG</span>
+            <div>
+              <h3>GraphRAG</h3>
+              <span class="result-subtitle">Neo4j · Graph Traversal + Vector Search</span>
+            </div>
+          </div>
+          <div id="graphrag-timer" class="timer hidden"></div>
+        </div>
+
+        <div class="result-body">
+          <div id="graphrag-placeholder" class="placeholder">
+            <div class="placeholder-icon">⬡</div>
+            <p>Traverses the knowledge graph to find related entities, then combines structured facts with vector chunks.</p>
+            <ul class="feature-list">
+              <li>✓ Handles multi-hop reasoning</li>
+              <li>✓ Cross-document relationship aware</li>
+              <li>✓ Reduces hallucinations via grounding</li>
+              <li>✗ Requires Neo4j; slower to build</li>
+            </ul>
+          </div>
+
+          <div id="graphrag-loading" class="loading hidden">
+            <div class="spinner graphrag-spinner"></div>
+            <span>Traversing knowledge graph…</span>
+          </div>
+
+          <div id="graphrag-result" class="hidden">
+            <div class="answer-box">
+              <div class="answer-label">Answer</div>
+              <div id="graphrag-answer" class="answer-text"></div>
+            </div>
+            <details class="context-details">
+              <summary>Graph Context</summary>
+              <pre id="graphrag-graph-ctx" class="graph-ctx-pre"></pre>
+            </details>
+            <details class="context-details">
+              <summary>Vector Chunks <span id="graphrag-chunk-count" class="count-badge"></span></summary>
+              <div id="graphrag-chunks" class="chunks-list"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /comparison-grid -->
+
+    <!-- ── Error toast ── -->
+    <div id="error-toast" class="toast hidden"></div>
+
+  </main>
+
+  <footer class="footer">
+    <p>Built with <strong>Neo4j</strong> · <strong>ChromaDB</strong> · <strong>Ollama</strong> · <strong>FastAPI</strong></p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
